@@ -3,6 +3,9 @@ src = "src"
 out = "out"
 dot_env = ".env"
 
+[networks.contracts.price_feed]
+deployer_script = "script/deploy_mocks.py"
+
 [networks.pyevm]
 is_zksync = false
 
