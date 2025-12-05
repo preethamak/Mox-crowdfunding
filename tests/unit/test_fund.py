@@ -1,7 +1,8 @@
 import boa
-from eth_utils import to_wei
+from tests.conftest import SEND_VALUE
 
-SEND_VALUE = to_wei(1, "ether")
+RANDOM_USER = boa.env.generate_address()
+
 
 def test_price_is_correct(fund, eth_usd):
     assert fund.price_feed() == eth_usd.address
@@ -14,12 +15,22 @@ def test_fund_fail(fund):
     with boa.reverts():
         fund.fund()
         
-def test_fund_with_money(fund, account):
+def test_fund_with_money(fund_funded, account):
     boa.env.set_balance(account.address, SEND_VALUE)
-    fund.fund(value=SEND_VALUE)
-    
-    funders = fund.funders(0)
+    funders = fund_funded.funders(0)
     
     assert funders == account.address
     
-    assert fund.address_to_amount_funded(funders) == SEND_VALUE
+    assert fund_funded.address_to_amount_funded(funders) == SEND_VALUE
+    
+def test_non_owner(fund_funded, account):
+    
+    with boa.env.prank(RANDOM_USER):
+        with boa.reverts("Not the contract owner"):
+            fund_funded.withdraw()
+            
+def test_owner_withdraw(fund_funded):
+    with boa.env.prank(fund_funded.OWNER()):
+        fund_funded.withdraw()
+        
+    assert boa.env.get_balance(fund_funded.address) == 0
